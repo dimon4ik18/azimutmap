@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Азимут на светлой карте</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet/dist/leaflet.css"
+/>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+  }
+  #controls {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.95);
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow: 0 0 8px rgba(0,0,0,0.15);
+    z-index: 1000;
+    display: flex;
+    gap: 8px;
+  }
+  input {
+    padding: 6px;
+    border-radius: 5px;
+    border: 1px solid #aaa;
+    width: 110px;
+    font-size: 14px;
+    text-align: center;
+  }
+  #map {
+    height: 100vh;
+    width: 100vw;
+  }
+</style>
+</head>
+<body>
+
+<div id="controls">
+  <input
+    type="number"
+    id="lat"
+    placeholder="Широта"
+    step="any"
+    value="49.98555756"
+  />
+  <input
+    type="number"
+    id="lon"
+    placeholder="Долгота"
+    step="any"
+    value="36.36471939"
+  />
+  <input
+    type="number"
+    id="azimuth"
+    placeholder="Азимут (°)"
+    value="260"
+    min="0"
+    max="360"
+  />
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+  let map = L.map("map").setView([49.98555756, 36.36471939], 14);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap contributors",
+    maxZoom: 19,
+  }).addTo(map);
+
+  let azimuthLine, marker;
+
+  function drawAzimuth(lat, lon, azimuth) {
+    if (marker) map.removeLayer(marker);
+    if (azimuthLine) map.removeLayer(azimuthLine);
+
+    marker = L.marker([lat, lon]).addTo(map);
+
+    // Длина линии 5 км
+    const distance = 5000;
+    const R = 6378137; // радиус Земли в метрах
+    const rad = Math.PI / 180;
+
+    const lat2 =
+      lat +
+      (distance * Math.cos(azimuth * rad)) / R * (180 / Math.PI);
+    const lon2 =
+      lon +
+      (distance * Math.sin(azimuth * rad)) /
+        (R * Math.cos(lat * rad)) *
+        (180 / Math.PI);
+
+    azimuthLine = L.polyline([[lat, lon], [lat2, lon2]], {
+      color: "blue",
+      weight: 3,
+    }).addTo(map);
+
+    map.setView([lat, lon], map.getZoom());
+  }
+
+  // Обработчик для обновления при изменении полей
+  function onInputChange() {
+    const lat = parseFloat(document.getElementById("lat").value);
+    const lon = parseFloat(document.getElementById("lon").value);
+    let azimuth = parseFloat(document.getElementById("azimuth").value);
+
+    if (isNaN(lat) || isNaN(lon) || isNaN(azimuth)) return;
+
+    // Ограничиваем азимут от 0 до 360
+    if (azimuth < 0) azimuth = 0;
+    if (azimuth > 360) azimuth = 360;
+
+    drawAzimuth(lat, lon, azimuth);
+  }
+
+  document.getElementById("lat").addEventListener("input", onInputChange);
+  document.getElementById("lon").addEventListener("input", onInputChange);
+  document.getElementById("azimuth").addEventListener("input", onInputChange);
+
+  // Начальная отрисовка
+  drawAzimuth(49.98555756, 36.36471939, 260);
+</script>
+
+</body>
+</html>
